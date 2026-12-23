@@ -4,8 +4,10 @@ import { StreetLamp } from './StreetLamp';
 import { LedgerWallTexture, ProceduralTextures } from './textures';
 
 export interface BuiltWorld {
+  groundHeight: (x: number, z: number) => number;
   lamps: StreetLamp[];
   colliders: AABB2D[];
+  tallCover: AABB2D[];
   coverBoxes: AABB2D[]; // Occluders that break SUV headlight line-of-sight
   traceConduitMat: THREE.MeshBasicMaterial;
   traceConduits: THREE.Mesh[];
@@ -20,11 +22,13 @@ export function buildNavaSimaWorld(
   anisotropy: number,
 ): BuiltWorld {
   const colliders: AABB2D[] = [];
+  const tallCover: AABB2D[] = [];
   const coverBoxes: AABB2D[] = [];
 
-  const registerBox = (minX: number, maxX: number, minZ: number, maxZ: number, isCover = false) => {
+  const registerBox = (minX: number, maxX: number, minZ: number, maxZ: number, isCover = false, low = false) => {
     const b: AABB2D = { minX, maxX, minZ, maxZ };
     colliders.push(b);
+    if (isCover && !low) tallCover.push(b);
     if (isCover) coverBoxes.push(b);
   };
 
@@ -149,7 +153,7 @@ export function buildNavaSimaWorld(
     );
     cap.position.set(x, 0.96, z);
     scene.add(b, cap);
-    registerBox(x - 1.32, x + 1.32, z - 0.3, z + 0.3, true);
+    registerBox(x - 1.32, x + 1.32, z - 0.3, z + 0.3, true, true);
   };
   addBarrier(5.5, 7.6);
   addBarrier(14.5, 7.6);
@@ -214,6 +218,12 @@ export function buildNavaSimaWorld(
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.9, 0.5), concMat);
   lintel.position.set(bx, wallH - 0.45, bz + bd / 2);
   scene.add(lintel);
+  const plaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.7, 0.84),
+    new THREE.MeshBasicMaterial({ map: textures.pumpSign }),
+  );
+  plaque.position.set(bx, lintel.position.y, lintel.position.z + 0.26);
+  scene.add(plaque);
 
   // Roof overhang steel girder (kept high & partial so camera stays unobstructed inside)
   const beam = new THREE.Mesh(
@@ -391,6 +401,13 @@ export function buildNavaSimaWorld(
   return {
     lamps,
     colliders,
+    groundHeight(x, z) {
+      if (Math.abs(z - sidewalk.position.z) <= 1.8) return 0.14;
+      if (Math.abs(x - bx) <= bw / 2 + 0.3 && Math.abs(z - bz) <= bd / 2 + 0.3) return 0.14;
+      if (Math.abs(x - mudTrack.position.x) <= 3.25 && Math.abs(z - mudTrack.position.z) <= 18) return mudTrack.position.y;
+      return 0;
+    },
+    tallCover,
     coverBoxes,
     traceConduitMat,
     traceConduits,

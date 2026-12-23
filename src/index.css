@@ -52,3 +52,17 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@font-face {
+  font-family: Kannada;
+  src: url('/fonts/NotoSansKannada-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:lang(kn) {
+  font-family: Kannada, sans-serif;
+  font-weight: 700;
+  letter-spacing: normal;
+  line-height: 1.65;
+}

@@ -51,6 +51,7 @@ export interface ProceduralTextures {
   chainLinkMap: THREE.CanvasTexture;
   contactShadowMap: THREE.CanvasTexture;
   signageNode412Map: THREE.CanvasTexture;
+  pumpSign: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -63,49 +64,45 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const [roughC, rgCtx] = createCanvas(512, 512);
   const [bumpC, bCtx] = createCanvas(512, 512);
 
-  rCtx.fillStyle = '#0e131b';
-  rCtx.fillRect(0, 0, 512, 512);
-  rgCtx.fillStyle = '#8c8c8c'; // damp night asphalt base roughness ~0.55
-  rgCtx.fillRect(0, 0, 512, 512);
-  bCtx.fillStyle = '#808080';
-  bCtx.fillRect(0, 0, 512, 512);
-
-  // Fine granite grain aggregate
-  for (let i = 0; i < 6500; i++) {
-    const x = rng() * 512;
-    const y = rng() * 512;
-    const sz = 1 + rng() * 1.8;
-    const v = 10 + Math.floor(rng() * 16);
-    rCtx.fillStyle = `rgb(${v},${v + 3},${v + 7})`;
-    rCtx.fillRect(x, y, sz, sz);
-
-    const bv = 112 + Math.floor(rng() * 34);
-    bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
-    bCtx.fillRect(x, y, sz, sz);
+  // Periodic value noise keeps water contours continuous across tile edges.
+  const field = (size: number) => {
+    const grid = Float32Array.from({ length: size * size }, () => rng());
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+    return (x: number, y: number) => {
+      const u = x * size / 512, v = y * size / 512;
+      const i = Math.floor(u), j = Math.floor(v);
+      const next = (i + 1) % size;
+      const a = j * size, b = ((j + 1) % size) * size;
+      const t = smooth(u - i);
+      return THREE.MathUtils.lerp(
+        grid[a + i] * (1 - t) + grid[a + next] * t,
+        grid[b + i] * (1 - t) + grid[b + next] * t,
+        smooth(v - j),
+      );
+    };
+  };
+  const broad = field(5), patches = field(18), grit = field(94);
+  const albedo = rCtx.createImageData(512, 512);
+  const rough = rgCtx.createImageData(512, 512);
+  const height = bCtx.createImageData(512, 512);
+  for (let y = 0; y < 512; y++) {
+    for (let x = 0; x < 512; x++) {
+      const i = (y * 512 + x) * 4;
+      const stone = grit(x, y);
+      const wet = THREE.MathUtils.smoothstep(broad(x, y) * 0.63 + patches(x, y) * 0.29 + stone * 0.08, 0.49, 0.67);
+      const grain = rng() * 16 + stone * 14;
+      const v = (14 + grain) * (1 - wet * 0.46);
+      albedo.data[i] = v;
+      albedo.data[i + 1] = v + 4;
+      albedo.data[i + 2] = v + 9;
+      rough.data[i + 1] = (175 + grain) * (1 - wet) + 40 * wet;
+      height.data[i] = 128 + (grain - 15) * (1 - wet) * 3;
+      albedo.data[i + 3] = rough.data[i + 3] = height.data[i + 3] = 255;
+    }
   }
-
-  // Broad subtle damp streaks instead of harsh round puddle rings
-  for (let p = 0; p < 14; p++) {
-    const px = rng() * 512;
-    const py = rng() * 512;
-    const rad = 70 + rng() * 110;
-    const grad = rgCtx.createRadialGradient(px, py, rad * 0.05, px, py, rad);
-    grad.addColorStop(0, 'rgba(65,65,65,0.62)');
-    grad.addColorStop(0.55, 'rgba(110,110,110,0.28)');
-    grad.addColorStop(1, 'rgba(140,140,140,0)');
-    rgCtx.fillStyle = grad;
-    rgCtx.beginPath();
-    rgCtx.arc(px, py, rad, 0, Math.PI * 2);
-    rgCtx.fill();
-
-    const aGrad = rCtx.createRadialGradient(px, py, rad * 0.05, px, py, rad);
-    aGrad.addColorStop(0, 'rgba(4,7,12,0.34)');
-    aGrad.addColorStop(1, 'rgba(4,7,12,0)');
-    rCtx.fillStyle = aGrad;
-    rCtx.beginPath();
-    rCtx.arc(px, py, rad, 0, Math.PI * 2);
-    rCtx.fill();
-  }
+  rCtx.putImageData(albedo, 0, 0);
+  rgCtx.putImageData(rough, 0, 0);
+  bCtx.putImageData(height, 0, 0);
 
   // Subtle paving expansion joints
   rCtx.strokeStyle = 'rgba(4, 7, 12, 0.42)';
@@ -184,6 +181,19 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   tCtx.fillStyle = 'rgba(15,23,42,0.55)';
   tCtx.fillRect(0, 10, 512, 4);
 
+  for (let x = 6; x < 512; x += 46.55) {
+    for (const y of [19, 177, 238]) {
+      const run = tCtx.createLinearGradient(x, y, x, y + 12 + rng() * 65);
+      run.addColorStop(0, 'rgba(111,48,17,.8)');
+      run.addColorStop(1, 'rgba(111,48,17,0)');
+      tCtx.fillStyle = run;
+      tCtx.fillRect(x - 1, y, 3, 80);
+      tCtx.fillStyle = '#202735';
+      tCtx.fillRect(x - 2, y - 1, 5, 5);
+      tCtx.fillStyle = '#9da6ab';
+      tCtx.fillRect(x - 1, y - 1, 3, 2);
+    }
+  }
   const blueTinMap = finalizeTexture(tinC, aniso, true, 3, 1);
   const blueTinBump = finalizeTexture(tinB, aniso, false, 3, 1);
 
@@ -212,6 +222,19 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     sg.addColorStop(1, 'rgba(20,26,33,0)');
     cCtx.fillStyle = sg;
     cCtx.fillRect(sx, 0, 3 + rng() * 6, 256);
+  }
+  // Recessed formwork ties with a worn lower lip.
+  for (const x of [24, 232]) {
+    for (const y of [36, 220]) {
+      for (const ctx of [cCtx, cbCtx]) {
+        ctx.fillStyle = 'rgba(225,225,225,.35)';
+        ctx.fillRect(x - 2, y + 2, 5, 2);
+        ctx.fillStyle = 'rgba(8,12,16,.65)';
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
   const concreteMap = finalizeTexture(concC, aniso, true, 2, 1);
   const concreteBump = finalizeTexture(concB, aniso, false, 2, 1);
@@ -264,21 +287,32 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   contactShadowMap.colorSpace = THREE.SRGBColorSpace;
 
   // 7. Sector 4 / Node 412 Municipal Stencil Sign
-  const [sgC, sgCtx] = createCanvas(512, 160);
-  sgCtx.fillStyle = '#0f2547';
-  sgCtx.fillRect(0, 0, 512, 160);
-  sgCtx.strokeStyle = '#93c5fd';
-  sgCtx.lineWidth = 6;
-  sgCtx.strokeRect(10, 10, 492, 140);
-  sgCtx.fillStyle = '#f8fafc';
-  sgCtx.font = 'bold 42px sans-serif';
-  sgCtx.fillText('NAVA-SIMA  SECTOR 4', 32, 68);
-  sgCtx.fillStyle = '#38bdf8';
-  sgCtx.font = '600 26px monospace';
-  sgCtx.fillText('SERVICE SPINE 7  ->  PLOT 9-E', 32, 118);
-  const signageNode412Map = new THREE.CanvasTexture(sgC);
-  signageNode412Map.colorSpace = THREE.SRGBColorSpace;
-  signageNode412Map.anisotropy = aniso;
+  const municipalSign = (kn: string, en: string) => {
+    const [canvas, ctx] = createCanvas(1024, 320);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = aniso;
+    const draw = () => {
+      ctx.fillStyle = '#063737';
+      ctx.fillRect(0, 0, 1024, 320);
+      ctx.strokeStyle = '#edead7';
+      ctx.lineWidth = 7;
+      ctx.strokeRect(15, 15, 994, 290);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffda72';
+      ctx.font = '700 80px Kannada, sans-serif';
+      ctx.fillText(kn, 512, 136, 930);
+      ctx.fillStyle = '#f4f1df';
+      ctx.font = 'bold 52px sans-serif';
+      ctx.fillText(en, 512, 251, 930);
+      texture.needsUpdate = true;
+    };
+    draw();
+    document.fonts.load('700 80px Kannada').then(draw, () => {});
+    return texture;
+  };
+  const signageNode412Map = municipalSign('ನವಸೀಮೆ · ವಲಯ ೪', 'SECTOR 4   /   NODE 412   →');
+  const pumpSign = municipalSign('ನೀರು ಸರಬರಾಜು ಇಲಾಖೆ', 'PUMP HOUSE   /   PLOT 9-E');
 
   const all = [
     wetRoadMap,
@@ -292,6 +326,7 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     chainLinkMap,
     contactShadowMap,
     signageNode412Map,
+    pumpSign,
   ];
 
   return {
@@ -306,6 +341,7 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
     chainLinkMap,
     contactShadowMap,
     signageNode412Map,
+    pumpSign,
     dispose: () => {
       for (const tex of all) tex.dispose();
     },

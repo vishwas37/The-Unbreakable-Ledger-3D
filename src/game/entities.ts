@@ -46,13 +46,21 @@ export class KavyaRig {
 
     // Legs (pivoted at hip height)
     const legGeo = new THREE.CapsuleGeometry(0.085, 0.56, 5, 8);
+    legGeo.translate(0, -0.36, 0);
     this.leftLeg = new THREE.Mesh(legGeo, pantMat);
-    this.leftLeg.position.set(-0.12, 0.42, 0);
+    this.leftLeg.position.set(-0.12, 0.78, 0);
     this.group.add(this.leftLeg);
 
     this.rightLeg = new THREE.Mesh(legGeo, pantMat);
-    this.rightLeg.position.set(0.12, 0.42, 0);
+    this.rightLeg.position.set(0.12, 0.78, 0);
     this.group.add(this.rightLeg);
+
+    const shoe = new THREE.BoxGeometry(0.18, 0.12, 0.3);
+    for (const leg of [this.leftLeg, this.rightLeg]) {
+      const boot = new THREE.Mesh(shoe, hairMat);
+      boot.position.set(0, -0.72, -0.045);
+      leg.add(boot);
+    }
 
     // Torso pivot for smooth crouch compression & stride bob
     this.bodyPivot.position.y = 0;
@@ -159,6 +167,7 @@ export class KavyaRig {
     this.yaw = -Math.PI / 2;
     this.group.rotation.y = this.yaw;
     this.bodyPivot.position.y = 0;
+    this.walkCycle = 0;
     this.bodyPivot.scale.y = 1;
     this.leftLeg.rotation.x = 0;
     this.rightLeg.rotation.x = 0;
@@ -170,30 +179,31 @@ export class KavyaRig {
     flashlightOn: boolean,
     aimPitch: number,
     dt: number,
-  ): void {
+  ): boolean {
     this.flashlight.visible = flashlightOn;
     this.flashLensMat.color.setHex(flashlightOn ? 0xe0f2fe : 0x1e293b);
     this.flashlight.target.position.set(0.28, 1.1 - aimPitch * 3.5, -9);
     this.rightArm.rotation.x = THREE.MathUtils.clamp(-aimPitch * 0.45, -0.4, 0.3);
 
     const k = 1 - Math.exp(-10 * dt);
-    const targetScaleY = crouching ? 0.72 : 1.0;
-    const targetDrop = crouching ? -0.18 : 0;
-    this.bodyPivot.scale.y = THREE.MathUtils.lerp(this.bodyPivot.scale.y, targetScaleY, k);
-    this.bodyPivot.position.y = THREE.MathUtils.lerp(this.bodyPivot.position.y, targetDrop, k);
-
-    if (speed > 0.35) {
-      this.walkCycle += speed * dt * 1.45;
-      const swing = Math.sin(this.walkCycle) * (crouching ? 0.28 : 0.46);
-      this.leftLeg.rotation.x = swing;
-      this.rightLeg.rotation.x = -swing;
-      this.bodyPivot.position.y += Math.abs(Math.cos(this.walkCycle)) * 0.04;
-    } else {
-      this.leftLeg.rotation.x = THREE.MathUtils.lerp(this.leftLeg.rotation.x, 0, k);
-      this.rightLeg.rotation.x = THREE.MathUtils.lerp(this.rightLeg.rotation.x, 0, k);
+    const gait = Math.min(1, speed / 2);
+    const stride = crouching ? 0.95 : 1 + speed * 0.12;
+    const previous = this.walkCycle;
+    this.walkCycle += speed * dt * Math.PI / stride;
+    const swing = Math.sin(this.walkCycle) * gait * (crouching ? 0.28 : 0.38 + speed * 0.04);
+    this.leftLeg.rotation.x = THREE.MathUtils.damp(this.leftLeg.rotation.x, swing, 28, dt);
+    this.rightLeg.rotation.x = -this.leftLeg.rotation.x;
+    const compression = THREE.MathUtils.lerp(this.leftLeg.scale.y, crouching ? 0.66 : 1, k);
+    for (const leg of [this.leftLeg, this.rightLeg]) {
+      leg.scale.y = compression;
+      leg.position.y = 0.78 * compression;
     }
-
+    // Bob around a fixed target so the torso height never accumulates with FPS.
+    const bob = Math.abs(Math.cos(this.walkCycle)) * gait * 0.045;
+    this.bodyPivot.scale.y = THREE.MathUtils.lerp(this.bodyPivot.scale.y, crouching ? 0.83 : 1, k);
+    this.bodyPivot.position.y = THREE.MathUtils.lerp(this.bodyPivot.position.y, (crouching ? -0.14 : 0) + bob, k);
     this.group.rotation.y = this.yaw;
+    return Math.floor(previous / Math.PI) !== Math.floor(this.walkCycle / Math.PI);
   }
 }
 

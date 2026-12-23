@@ -11,7 +11,7 @@ export class AudioEngine {
   private started = false;
   private muted = false;
   private paused = false;
-  private stepAccum = 0;
+
 
   public init(): void {
     if (this.started) {
@@ -105,27 +105,22 @@ export class AudioEngine {
     this.suvOsc.frequency.setTargetAtTime(48 + proximity * 24, this.ctx.currentTime, 0.1);
   }
 
-  public updateFootstep(speed: number, crouching: boolean, dt: number): void {
-    if (!this.ctx || !this.masterGain || this.muted || this.paused || speed < 0.8) return;
-    const stride = crouching ? 1.55 : speed > 7 ? 2.4 : 1.9;
-    this.stepAccum += speed * dt;
-    if (this.stepAccum >= stride) {
-      this.stepAccum = 0;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      const base = crouching ? 95 : 130;
-      const jitter = 0.92 + Math.random() * 0.16;
-      osc.frequency.setValueAtTime(base * jitter, now);
-      osc.frequency.exponentialRampToValueAtTime(42, now + 0.06);
-      gain.gain.setValueAtTime(crouching ? 0.025 : 0.055, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 0.08);
-    }
+  public playFootstep(crouching: boolean): void {
+    if (!this.ctx || !this.masterGain || this.muted || this.paused) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    const base = crouching ? 95 : 130;
+    const jitter = 0.92 + Math.random() * 0.16;
+    osc.frequency.setValueAtTime(base * jitter, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.06);
+    gain.gain.setValueAtTime(crouching ? 0.025 : 0.055, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.08);
   }
 
   public playSakshiChime(freq = 820): void {

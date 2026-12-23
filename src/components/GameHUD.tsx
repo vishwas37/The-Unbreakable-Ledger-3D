@@ -1,6 +1,15 @@
 import React from 'react';
 import { GamePhase, HudSnapshot } from '../game/rules';
 
+const guidance: Partial<Record<GamePhase, string>> = {
+  [GamePhase.INVESTIGATE_CORRIDOR]: 'ನೋಡ್ ೪೧೨ ತಲುಪಿ',
+  [GamePhase.INSPECT_NODE_412]: 'ಬೆರಳಚ್ಚು ಪರಿಶೀಲಿಸಿ',
+  [GamePhase.PANIC_LOCKDOWN]: 'ಸ್ಕ್ಯಾನರ್ ಒಡೆಯಿರಿ',
+  [GamePhase.TRACE_PLOT_9E]: 'ವಿದ್ಯುತ್ ಮಾರ್ಗವನ್ನು ಅನುಸರಿಸಿ',
+  [GamePhase.RAID_SERVER_RACK]: 'ಕಿತ್ತಳೆ ಬಣ್ಣದ ತಂತಿ ಎಳೆಯಿರಿ',
+  [GamePhase.QUORUM_FINALE]: 'ಸಾಕ್ಷ್ಯವನ್ನು ಪ್ರಸಾರ ಮಾಡಿ',
+};
+
 interface GameHUDProps {
   hud: HudSnapshot;
   onToggleAudit: () => void;
@@ -261,6 +270,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               {hud.goalLabel} · {hud.distanceToGoal}m
             </div>
             <div className="text-xs text-slate-100 leading-snug mt-0.5" data-testid="hud-objective">
+              <div lang="kn" className="text-sm text-amber-100">{guidance[hud.phase]}</div>
               {hud.objective}
             </div>
           </div>
@@ -314,6 +324,9 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             {hud.crouching ? 'Crouched' : 'Standing'} · {hud.flashlightOn ? 'Torch On' : 'Torch Off'}
             {hud.exposure > 0 ? ` · Exposure ${hud.exposure}%` : ''}
           </span>
+          {hud.exposure > 0 && !hud.crouching && (
+            <span className="text-amber-200">[C] Duck behind cover · <span lang="kn">ಮರೆಯಲ್ಲಿ ಕುಳಿತುಕೊಳ್ಳಿ</span></span>
+          )}
           {hud.auditVision && (
             <span className="text-emerald-300 font-medium" data-testid="hud-audit-active">
               Audit Vision Active

@@ -5,7 +5,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { AudioEngine } from './AudioEngine';
-import { clampToWorldBounds, resolveCircleBoxesXZ } from './collision';
+import { advancePlayer, segmentEntry } from './collision';
 import { KavyaRig, KioskNode412, PatrolSUV, ServerRack } from './entities';
 import { ParticlePool, RainSystem } from './RainSystem';
 import {
@@ -164,6 +164,7 @@ export class GameEngine {
   private nvmeCollected = false;
 
   // Camera rig
+  private velocity = { x: 0, z: 0 };
   private camYaw = -Math.PI / 2; // Looking east (+X) behind Kavya toward Node 412
   private camPitch = 0.24;
 
@@ -193,7 +194,7 @@ export class GameEngine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 0.8 : Math.min(window.devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -298,6 +299,7 @@ export class GameEngine {
     if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
       e.preventDefault();
     }
+    if (e.repeat) return;
     if (!this.keys.has(code)) {
       this.justPressed.add(code);
     }
@@ -533,6 +535,7 @@ export class GameEngine {
     this.nvmeCollected = false;
 
     this.ledger.reset();
+    this.velocity.x = this.velocity.z = 0;
     this.kavya.reset();
     this.kiosk.reset();
     this.suv.reset();
@@ -600,16 +603,11 @@ export class GameEngine {
 
   private scheduleNextFrame(): void {
     if (this.disposed) return;
-    if (this.isSoftwareGl) {
-      this.isTimeoutFrame = false;
-      this.frameId = requestAnimationFrame(() => this.tick());
-    } else {
-      this.isTimeoutFrame = false;
-      this.frameId = requestAnimationFrame(() => this.tick());
-    }
+    this.isTimeoutFrame = false;
+    this.frameId = requestAnimationFrame(() => this.tick());
   }
 
-  private afterDraw(cb: () => void): void {
+  private afterDraw(): void {
     if (this.disposed) return;
     try {
       const gl = this.renderer.getContext() as WebGL2RenderingContext;
@@ -626,15 +624,13 @@ export class GameEngine {
           this.frameId = window.setTimeout(poll, 5);
         } else {
           if (sync) gl.deleteSync(sync);
-          this.isTimeoutFrame = true;
-          this.frameId = window.setTimeout(cb, 80);
+          this.scheduleNextFrame();
         }
       };
       this.isTimeoutFrame = true;
       this.frameId = window.setTimeout(poll, 5);
     } catch {
-      this.isTimeoutFrame = true;
-      this.frameId = window.setTimeout(cb, 90);
+      this.scheduleNextFrame();
     }
   }
 
@@ -643,7 +639,7 @@ export class GameEngine {
     const now = performance.now();
     const rawDt = (now - this.lastTs) / 1000;
     this.lastTs = now;
-    const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
+    const dt = Math.min(Math.max(rawDt, 0.001), 0.15);
     this.totalTime += dt;
 
     if (this.screen === 'title') {
@@ -658,7 +654,13 @@ export class GameEngine {
       if (this.hitstopTimer > 0) {
         this.hitstopTimer -= dt;
       } else if (!this.terminalOpen) {
-        this.updatePlaying(dt);
+        // Catch up on slow displays without skipping triggers or sharp turns.
+        const steps = Math.ceil(dt * 30);
+        for (let i = 0; i < steps && this.screen === 'playing'; i++) {
+          this.updatePlaying(dt / steps);
+          this.justPressed.clear();
+          if (this.hitstopTimer > 0) break;
+        }
       }
       this.particles.update(dt);
       this.rain.update(this.kavya.getPosition(), dt);
@@ -685,7 +687,7 @@ export class GameEngine {
 
     this.justPressed.clear();
     if (this.isSoftwareGl) {
-      this.afterDraw(() => this.tick());
+      this.afterDraw();
     } else {
       this.scheduleNextFrame();
     }
@@ -707,7 +709,7 @@ export class GameEngine {
     // Movement relative to camera
     const crouching = this.keys.has('KeyC') || this.keys.has('ControlLeft');
     const sprinting = (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) && !crouching;
-    const speed = crouching ? 3.2 : sprinting ? 8.6 : 5.4;
+    const speed = crouching ? 2.3 : sprinting ? 7.6 : 4.4;
 
     _move.set(0, 0, 0);
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) _move.z -= 1;
@@ -715,26 +717,20 @@ export class GameEngine {
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) _move.x -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) _move.x += 1;
 
-    let actualSpeed = 0;
     const p = this.kavya.getPosition();
-    if (_move.lengthSq() > 0) {
-      _move.normalize().applyAxisAngle(_up, this.camYaw);
-      p.x += _move.x * speed * dt;
-      p.z += _move.z * speed * dt;
-      actualSpeed = speed;
-      const targetYaw = Math.atan2(-_move.x, -_move.z);
+    _move.normalize().applyAxisAngle(_up, this.camYaw).multiplyScalar(speed);
+    const actualSpeed = advancePlayer(p, this.velocity, _move, dt, this.world.colliders);
+    p.y = THREE.MathUtils.damp(p.y, this.world.groundHeight(p.x, p.z), 32, dt);
+    if (actualSpeed > 0.1) {
+      const targetYaw = Math.atan2(-this.velocity.x, -this.velocity.z);
       let dYaw = targetYaw - this.kavya.yaw;
       while (dYaw > Math.PI) dYaw -= Math.PI * 2;
       while (dYaw < -Math.PI) dYaw += Math.PI * 2;
       this.kavya.yaw += dYaw * (1 - Math.exp(-12 * dt));
     }
 
-    // Resolve collisions & keep within natural outdoor perimeter
-    resolveCircleBoxesXZ(p, 0.42, this.world.colliders);
-    clampToWorldBounds(p, -16, 26, -39.5, 14.5);
-
-    this.kavya.updateVisual(actualSpeed, crouching, this.flashlightOn, this.camPitch, dt);
-    this.audio.updateFootstep(actualSpeed, crouching, dt);
+    const landed = this.kavya.updateVisual(actualSpeed, crouching, this.flashlightOn, this.camPitch, dt);
+    if (landed) this.audio.playFootstep(crouching);
 
     // Smooth over-the-shoulder camera follow
     const dist = crouching ? 4.8 : 5.5;
@@ -744,9 +740,16 @@ export class GameEngine {
       Math.cos(this.camYaw) * Math.cos(this.camPitch) * dist,
     );
     _camDesired.set(p.x + _camOffset.x, Math.max(1.2, p.y + _camOffset.y), p.z + _camOffset.z);
-    const camK = 1 - Math.exp(-10 * dt);
+    const camK = 1 - Math.exp(-16 * dt);
     this.camera.position.lerp(_camDesired, camK);
     _camLook.set(p.x, p.y + 1.35, p.z);
+    // Pull in immediately at obstructions. Normal follow damping eases back out.
+    const eye = this.camera.position;
+    let contact = Infinity;
+    for (const box of this.world.tallCover) {
+      contact = Math.min(contact, segmentEntry(p.x, p.z, eye.x, eye.z, box));
+    }
+    if (contact <= 1) eye.lerp(_camLook, 1 - contact * 0.94);
     this.camera.lookAt(_camLook);
 
     // Update reactive streetlamps & Audit Vision conduit glow
@@ -776,7 +779,9 @@ export class GameEngine {
     this.signalStrength = computeSignalStrength(distSuv);
     this.audio.updateSuvProximity(distSuv);
 
-    const spotted = this.suv.isPlayerSpotted(p, crouching, this.world.coverBoxes);
+    // Standing exposes Kavya above low barriers. Solid walls protect both stances.
+    const cover = crouching ? this.world.coverBoxes : this.world.tallCover;
+    const spotted = this.suv.isPlayerSpotted(p, crouching, cover);
     if (spotted && this.phase !== GamePhase.QUORUM_FINALE) {
       this.exposure = Math.min(100, this.exposure + dt * (this.suv.activeChase ? 42 : 28));
       if (this.exposure > this.peakExposure) this.peakExposure = this.exposure;
@@ -811,12 +816,12 @@ export class GameEngine {
       }
     } else if (this.phase === GamePhase.PANIC_LOCKDOWN) {
       this.lockdownTimer = Math.max(0, this.lockdownTimer - dt);
-      prompt = '[Space] Smash quartz optical scanner';
+      prompt = distKiosk < 3.8 ? '[Space] Smash quartz optical scanner' : 'Return to the scanner · ಸ್ಕ್ಯಾನರ್ ಬಳಿ ಬನ್ನಿ';
       if (this.lockdownTimer <= 0) {
         this.finishRun(false, 'lockdown');
         return;
       }
-      if (this.consumeKey('Space')) {
+      if (distKiosk < 3.8 && this.consumeKey('Space')) {
         this.scannerSmashed = true;
         this.kiosk.smashScanner();
         this.hitstopTimer = 0.055;
@@ -907,6 +912,10 @@ export class GameEngine {
 
   private emitHud(prompt = this.lastPrompt): void {
     const goal = this.computeGoalInfo();
+    const target = goal.label === 'Node 412' ? this.kiosk.pos : this.serverRack.pos;
+    const p = this.kavya.getPosition();
+    const bearing = Math.atan2(target.x - p.x, p.z - target.z) + this.camYaw;
+    const arrow = '↑↗→↘↓↙←↖'[Math.round(bearing * 4 / Math.PI) & 7];
     const crouching = this.keys.has('KeyC') || this.keys.has('ControlLeft');
     this.callbacks.onHudUpdate({
       screen: this.screen,
@@ -936,7 +945,7 @@ export class GameEngine {
       nvmeCollected: this.nvmeCollected,
       toastText: this.toastText,
       distanceToGoal: goal.distance,
-      goalLabel: goal.label,
+      goalLabel: goal.distance > 3 ? arrow + ' ' + goal.label : goal.label,
       activatedTrustees: Array.from(this.ledger.localKeyNodes),
     });
   }

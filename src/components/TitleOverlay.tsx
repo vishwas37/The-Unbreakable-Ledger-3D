@@ -16,7 +16,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({ onStart }) => {
       {/* Top-Left Negative Space Title Lockup */}
       <div className="max-w-2xl pt-4 md:pt-8 pointer-events-auto">
         <div className="flex items-center gap-2 text-xs font-mono-tech tracking-[0.18em] text-amber-300/90 mb-5 hud-text-shadow">
-          <span>Nava-Sima</span>
+          <span>Nava-Sima · <span lang="kn">ನವಸೀಮೆ</span></span>
           <span aria-hidden="true">·</span>
           <span>Sector 4</span>
           <span aria-hidden="true">·</span>
@@ -54,6 +54,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({ onStart }) => {
           >
             The Unbreakable Ledger
           </h1>
+          <p lang="kn" className="text-amber-300 text-xl mt-2">ಅಳಿಸಲಾಗದ ದಾಖಲೆ</p>
         </div>
 
         <p className="text-sm md:text-base text-slate-300/95 max-w-md leading-relaxed mb-8 hud-text-shadow">
@@ -70,7 +71,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({ onStart }) => {
             }}
             className="px-7 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-semibold text-sm tracking-[0.14em] uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
           >
-            Enter Corridor
+            Enter Corridor · <span lang="kn">ಪ್ರವೇಶಿಸಿ</span>
           </button>
         </div>
       </div>
