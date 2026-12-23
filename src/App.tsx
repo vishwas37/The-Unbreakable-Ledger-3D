@@ -60,19 +60,25 @@ export default function App() {
     if (!el) return;
 
     const autostart = new URLSearchParams(window.location.search).get('autostart') === '1';
-    const engine = new GameEngine(
-      el,
-      {
-        onHudUpdate: (snapshot) => setHud(snapshot),
-        onRunEnd: (runSummary) => setSummary(runSummary),
-        onContextLost: () => setContextLost(true),
-      },
-      autostart,
-    );
-    engineRef.current = engine;
+    let engine: GameEngine | null = null;
+    try {
+      engine = new GameEngine(
+        el,
+        {
+          onHudUpdate: (snapshot) => setHud(snapshot),
+          onRunEnd: (runSummary) => setSummary(runSummary),
+          onContextLost: () => setContextLost(true),
+        },
+        autostart,
+      );
+      engineRef.current = engine;
+    } catch (err) {
+      console.error('Failed to initialize 3D corridor:', err);
+      setContextLost(true);
+    }
 
     return () => {
-      engine.dispose();
+      engine?.dispose();
       engineRef.current = null;
     };
   }, []);

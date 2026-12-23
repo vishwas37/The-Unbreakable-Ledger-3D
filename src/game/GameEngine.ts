@@ -24,18 +24,76 @@ import {
 import { createProceduralTextures, ProceduralTextures } from './textures';
 import { buildNavaSimaWorld, BuiltWorld } from './WorldBuilder';
 
-function detectSoftwareGl(): boolean {
+function isSoftwareRendererString(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
   try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    if (!gl) return true;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param));
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    const gpu = String(gl.getParameter(param) || '');
     return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
   } catch {
     return true;
   }
+}
+
+function createSafeRenderer(canvas: HTMLCanvasElement): {
+  renderer: THREE.WebGLRenderer;
+  isSoftwareGl: boolean;
+} {
+  // Acquire at most ONE context on the real canvas to avoid Mesa/ANGLE llvmpipe
+  // `BindToCurrentSequence failed` caused by creating and losing a throwaway probe context.
+  const attrs: WebGLContextAttributes = {
+    alpha: false,
+    antialias: true,
+    depth: true,
+    stencil: false,
+    failIfMajorPerformanceCaveat: false,
+    powerPreference: 'default',
+    preserveDrawingBuffer: false,
+  };
+
+  let gl: WebGLRenderingContext | WebGL2RenderingContext | null = null;
+  try {
+    gl = canvas.getContext('webgl2', attrs);
+  } catch {
+    gl = null;
+  }
+  if (!gl) {
+    try {
+      gl = canvas.getContext('webgl2', { ...attrs, antialias: false });
+    } catch {
+      gl = null;
+    }
+  }
+  if (!gl) {
+    try {
+      gl =
+        canvas.getContext('webgl', { ...attrs, antialias: false }) ||
+        (canvas.getContext('experimental-webgl', { ...attrs, antialias: false }) as WebGLRenderingContext | null);
+    } catch {
+      gl = null;
+    }
+  }
+
+  if (gl) {
+    const isSoftwareGl = isSoftwareRendererString(gl);
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      context: gl,
+      antialias: !isSoftwareGl,
+      powerPreference: 'default',
+    });
+    return { renderer, isSoftwareGl };
+  }
+
+  // Final fallback: let Three.js attempt default creation on the canvas
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: 'default',
+    failIfMajorPerformanceCaveat: false,
+  });
+  const isSoftwareGl = isSoftwareRendererString(renderer.getContext());
+  return { renderer, isSoftwareGl };
 }
 
 // Pre-allocated scratch math helpers (zero GC in animation loop)
@@ -126,12 +184,12 @@ export class GameEngine {
   constructor(container: HTMLElement, callbacks: GameEngineCallbacks, autostart: boolean) {
     this.container = container;
     this.callbacks = callbacks;
-    this.isSoftwareGl = detectSoftwareGl();
 
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
+    const canvas = document.createElement('canvas');
+    const { renderer, isSoftwareGl } = createSafeRenderer(canvas);
+    this.renderer = renderer;
+    this.isSoftwareGl = isSoftwareGl;
+
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
