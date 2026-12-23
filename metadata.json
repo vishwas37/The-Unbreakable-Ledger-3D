@@ -1,0 +1,6 @@
+{
+  "name": "The Unbreakable Ledger 3D",
+  "description": "A rain-slicked 3D stealth-thriller investigative game set in Nava-Sima where reactive 4,000K streetlamps double as a surveillance grid.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
