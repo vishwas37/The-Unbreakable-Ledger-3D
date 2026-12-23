@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560">
+<title>The Unbreakable Ledger — Sector 4, Nava-Sima</title>
+<defs>
+  <clipPath id="frame"><rect width="1200" height="560" rx="52"/></clipPath>
+  <linearGradient id="dusk" x2="0" y2="1">
+    <stop stop-color="#423273"/><stop offset=".63" stop-color="#bb8acb"/><stop offset="1" stop-color="#ff977b"/>
+  </linearGradient>
+  <linearGradient id="water" x2="0" y2="1">
+    <stop stop-color="#835092"/><stop offset="1" stop-color="#231a39"/>
+  </linearGradient>
+  <pattern id="rain" width="124" height="146" patternUnits="userSpaceOnUse">
+    <path d="M24 0L10 42M80 31L72 55M110 81L93 132M46 99L42 111" stroke="#efe3ff" stroke-width="2" opacity=".25"/>
+  </pattern>
+  <pattern id="windows" width="22" height="32" patternUnits="userSpaceOnUse">
+    <path d="M4 25V13a6 6 0 0 1 12 0v12" fill="#ffb596"/>
+  </pattern>
+  <g id="tower" fill="#392653">
+    <path d="M-24 0v-54h-6l10-6q-6-16 20-34 26 18 20 34l10 6h-6V0Z"/>
+    <path d="M0-86v-24" stroke="#392653" stroke-width="3"/>
+    <rect x="-20" y="-47" width="40" height="28" fill="url(#windows)"/>
+  </g>
+  <g id="lamp">
+    <path d="M0 0v-260q0-22 22-22h56" stroke="#21182f" stroke-width="9" fill="none"/>
+    <path d="M57-280h44L175 0H-42Z" fill="#ffdfb5" opacity=".16"/>
+    <path d="M54-280h49" stroke="#fff0bd" stroke-width="8" stroke-linecap="round"/>
+  </g>
+</defs>
+<g clip-path="url(#frame)">
+  <rect width="1200" height="560" fill="#1c162b"/>
+  <path fill="url(#dusk)" d="M654 0h546v560H654z"/>
+  <circle cx="966" cy="210" r="180" fill="#ffb294"/>
+  <circle cx="966" cy="210" r="158" fill="#ffd59d"/>
+  <path fill="#956594" d="M650 354V194h50v55h40v-30h24v56h41v-39h53v50h167v-26h62v-61h33v24h20v-78h60v214Z"/>
+  <g transform="translate(954 355)">
+    <use href="#tower" x="-137"/><use href="#tower" x="137"/>
+    <use href="#tower" transform="translate(0 -30) scale(1.64)"/>
+    <path d="M-165 0v-38h110v-24H55v24h110V0" fill="#392653"/>
+    <path d="M-168-39H168M-51-62H51" stroke="#e29ca0" stroke-width="4"/>
+    <rect x="-155" y="-33" width="310" height="30" fill="url(#windows)"/>
+  </g>
+  <path fill="url(#water)" d="M650 350h550v210H650z"/>
+  <path fill="#ffc0a1" opacity=".6" d="M894 355h117l-48 6 34 6-102 4 26 8-67 8 111 2-96 8 37 7-111 10 60-13-23-7 51-17-31-3 69-12z"/>
+  <path fill="#21182f" d="M650 240l200 112-200 129Zm550 20-161 92 161 97Z"/>
+  <use href="#lamp" transform="translate(704 401) scale(1.12)"/>
+  <use href="#lamp" transform="translate(791 373) scale(.53)"/>
+  <use href="#lamp" transform="translate(1180 398) scale(-.94 .94)"/>
+  <use href="#lamp" transform="translate(1118 373) scale(-.5 .5)"/>
+  <path d="M693 560l159-191-120 191m387 0-96-191 142 191" fill="#bf95e6" opacity=".4"/>
+  <rect x="654" width="546" height="560" fill="url(#rain)"/>
+  <!-- Kavya, seen from behind -->
+  <g fill="#181327">
+    <circle cx="998" cy="265" r="25"/><circle cx="1017" cy="243" r="14"/>
+    <path d="M984 279l-3 16-31 14-12 73-6 48 14 3 19-80-1 36-22 79 15 3-7 89h31l17-94 14 94h32l-6-91 19-6-25-93 3-21 26 79 14-4-19-88q-3-27-24-32l-19-9-1-19Z"/>
+  </g>
+  <path d="M1027 300q-38 19-81-3c-59-32-77 14-142-24 45 58 99 12 143 43l-22 9q28 7 54-6l49-11Z" fill="#ff675d"/>
+  <path d="M977 321q-39 57 20 97h29l-4-80q-8-19-45-17" fill="#30223f"/>
+  <path d="M976 338h48m-47 6h47" stroke="#61406c" stroke-width="3"/>
+  <path d="M653 0h89q-88 0-88 94v372q0 94 88 94h-89Z" fill="#1c162b"/>
+  <g font-family="Arial, sans-serif">
+    <rect x="52" y="50" width="297" height="53" rx="27" fill="#39304e"/>
+    <circle cx="82" cy="77" r="8" fill="#b2f4c8"/>
+    <text x="105" y="85" fill="#e6d9ff" font-size="23" font-weight="bold" letter-spacing="2">NAVA-SIMA / 04</text>
+    <g fill="#f8f1ff" font-size="101" font-weight="bold" letter-spacing="-5">
+      <text x="48" y="218">The</text>
+      <text x="48" y="315" textLength="563" lengthAdjust="spacingAndGlyphs">Unbreakable</text>
+      <text x="48" y="412" fill="#cfb5ff">Ledger</text>
+    </g>
+    <path d="M429 378h160m-47-29 47 29-47 29" fill="none" stroke="#ffad96" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="55" y="498" font-size="29" fill="#ded2ec">3D stealth thriller　 /　 23:15 IST</text>
+  </g>
+</g>
+</svg>

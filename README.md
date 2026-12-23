@@ -1,33 +1,34 @@
-![The Unbreakable Ledger 3D — Nava-Sima, Sector 4 at 23:15 IST](docs/nava-sima-banner.svg)
+![The Unbreakable Ledger • A 3D stealth thriller set in Nava-Sima](docs/material/cover.svg)
 
 <p align="center">
-  <strong>ಯಾರೂ ಇಲ್ಲದ ರಸ್ತೆಯಲ್ಲಿ ದೀಪ ಯಾಕೆ ಹೊತ್ತಿತು?</strong><br>
-  <em>Why did the light come on if the road was empty?</em>
+  <a href="#play-locally"><img src="docs/material/play.svg" width="29%" alt="Play locally"></a>&nbsp;
+  <a href="#controls"><img src="docs/material/controls.svg" width="29%" alt="Controls"></a>&nbsp;
+  <a href="#development"><img src="docs/material/develop.svg" width="29%" alt="Develop"></a>
 </p>
 
-<p align="center">
-  <a href="#play">Play locally</a>　 ◦　 <a href="#controls">Controls</a>　 ◦　 <a href="#case-file">Case file</a>　 ◦　 <a href="#development">Development</a>
-</p>
+<h2 align="center">ನವಸೀಮೆ · The city sees you</h2>
 
----
+Ananya has disappeared. On a deserted road outside Bengaluru, a streetlight turns white. Someone just walked under it.
 
-## 23:15 IST　/　The last sighting
+In **The Unbreakable Ledger**, you play Kavya, a policy auditor who can read the city’s power grid. Follow the lights to find out what happened to Ananya. Keep an eye on the road behind you. The same lights can give you away.
 
-Ananya is missing. The only witness on this stretch of the Harohalli–Bidadi road is a streetlamp.
+![Kavya on the rain-soaked boulevard in Sector 4, with a Kannada objective and Node 412 ahead](docs/sector-4.png)
 
-It draws **40 watts** in the rain. Walk beneath it and the amber light snaps white. **110 watts.** Step back into the dark and watch the meter fall.
+<p align="center"><sub>Harohalli–Bidadi corridor · In-game capture</sub></p>
 
-Now look down the road. Another lamp just turned white.
+## Read the street
 
-**The Unbreakable Ledger 3D** is a third-person stealth thriller set on the outskirts of a near-future Bengaluru. You play **Kavya**, a policy auditor with a torch and access to the municipal power grid. At 09:00, the city signs a sovereign bond. Somewhere along the blue tin fence is a record that could stop the signing.
+![Streetlights rise from 40 to 110 watts, the patrol carries an RF jammer, and the ledger needs 22 of 42 votes](docs/material/signals.svg)
 
-![Gameplay in Sector 4. Kavya approaches Node 412 on wet asphalt, with the Kannada objective and patrol headlights visible.](docs/sector-4.png)
+**Watch the light.** Amber means the lamp is idle. Step underneath and the power draw jumps. Press **Tab** to see where the buried lines lead.
 
-<p align="center"><sub>IN-GAME CAPTURE　 /　 ನವಸೀಮೆ · ವಲಯ ೪　 /　 SAKSHI 18 OF 42</sub></p>
+**Listen for the engine.** A falling signal means Nair’s patrol is close. Duck behind a concrete barrier before the headlights sweep across you.
 
-## Play
+**Find the missing votes.** Eighteen institutions are ready to expose the breach. Four more can lock the evidence into the Sakshi ledger before the morning bond signing. Open the terminal with **T** to track the investigation.
 
-Use **Node.js 22.12+** and a desktop browser with WebGL 2. Headphones help you hear Nair’s SUV approaching through the rain.
+## Play locally
+
+You’ll need Node.js 22.12 or newer, a keyboard and mouse, and a browser with WebGL 2. The game runs locally without an API key.
 
 ```bash
 git clone https://github.com/vishwas37/The-Unbreakable-Ledger-3D.git
@@ -36,63 +37,34 @@ npx --yes bun@1.5.0 install --frozen-lockfile
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) and press **Enter**. On a second run, [skip the title screen](http://localhost:3000/?autostart=1).
-
-> **First move**　Follow the blue fence east. When the RF signal drops, watch the headlights. A waist-high barrier only protects you if you crouch.
+Open [the title screen](http://localhost:3000) and press <kbd>Enter</kbd>, or [jump straight into Sector 4](http://localhost:3000/?autostart=1).
 
 ## Controls
 
-| Action | Input |
+| Move through the city | Input |
 | --- | --- |
-| Move · look around | <kbd>WASD</kbd> or arrow keys · mouse or click and drag |
-| Sprint · crouch | Hold <kbd>Shift</kbd> · hold <kbd>C</kbd> or <kbd>Left Ctrl</kbd> |
-| Toggle torch · reveal buried power lines | <kbd>F</kbd> · <kbd>Tab</kbd> for Audit Vision |
-| Inspect or interact · smash scanner | <kbd>E</kbd> · <kbd>Space</kbd> during lockdown |
-| Read the Sakshi escrow terminal | <kbd>T</kbd> |
-| Pause · release mouse | <kbd>P</kbd> · <kbd>Esc</kbd> |
-| Mute · restart immediately | <kbd>M</kbd> · <kbd>R</kbd> |
-
-## Case file
-
-> **SECTOR 04　 /　 MUNICIPAL POWER AUDIT**<br>
-> Last known location　 Node 412<br>
-> Physical evidence　　 A thumbprint on wet glass<br>
-> Outstanding votes　　 Four
+| Walk and turn the camera | <kbd>WASD</kbd> or arrow keys · mouse or drag |
+| Sprint or crouch | Hold <kbd>Shift</kbd> or <kbd>C</kbd> |
+| Switch on the torch | <kbd>F</kbd> |
+| Toggle Audit Vision | <kbd>Tab</kbd> |
+| Inspect or interact | <kbd>E</kbd> |
+| Smash the scanner | <kbd>Space</kbd> |
+| Open the escrow terminal | <kbd>T</kbd> |
+| Pause, mute or restart | <kbd>P</kbd> · <kbd>M</kbd> · <kbd>R</kbd> |
 
 <details>
-<summary><strong>Break the seal</strong> · Full route, timers and ending spoilers</summary>
+<summary><strong>Stuck at Node 412?</strong>　Mission walkthrough · spoilers</summary>
 
-### 01　/　Node 412
-
-Inspect the smear with **E**. The panic bar starts a **90-second lockdown**. Stay close and hit **Space** to break the quartz scanner.
-
-### 02　/　Service Spine 7
-
-Follow the **110 W** feeder north to Plot 9-E. Audit Vision reveals the buried conduit and the jammer’s radius. Keep the blue hoarding between you and the patrol.
-
-### 03　/　The pump house
-
-The purge starts at **44%** and climbs by **1.15 percentage points per second**. You have just under **49 seconds**. Reach the rack and press **E** to pull the orange UPS cable. Press **E** again to extract the NVMe sled.
-
-### 04　/　Clause 11(c)
-
-The Sakshi ledger has 18 breach votes. The sled carries the four rural trustee keys needed to lock the record.
-
-| Node | District | Key fingerprint |
-| ---: | --- | --- |
-| 19 | Tumakuru | `0x7C4E..A912` |
-| 24 | Mandya | `0x3B10..F8D4` |
-| 31 | Kolar | `0xD2A9..11CE` |
-| 37 | Chikkaballapur | `0x88F1..40B7` |
-
-**22 / 42　·　CRIMSON LOCK**<br>
-Look up at the ledger wall on Vidhana Soudha.
+1. **Node 412** — Inspect the thumbprint with **E**. Stay beside the kiosk and press **Space** before the 90-second lockdown ends.
+2. **Service Spine 7** — Follow the 110 W line north. Use the blue fencing to break the patrol’s line of sight.
+3. **Plot 9-E** — The purge starts at 44%. You have about 49 seconds to reach the rack and pull the orange UPS cable with **E**.
+4. **Sakshi** — Press **E** again to retrieve the NVMe sled. The trustee keys from Tumakuru, Mandya, Kolar and Chikkaballapur bring the vote to 22. Look up at Vidhana Soudha.
 
 </details>
 
 ## Development
 
-Three.js renders the corridor. React handles the bilingual HUD, and Web Audio synthesizes the rain, engine hum and breaking glass. The [Kannada typeface](public/fonts/Noto-LICENSE.txt) ships with the game.
+Three.js draws the city, React handles the bilingual HUD, and Web Audio synthesizes the rain and patrol sounds. The Kannada lettering uses [Noto Sans Kannada](public/fonts/Noto-LICENSE.txt).
 
 ```bash
 node --import tsx --test src/game/*.test.ts
@@ -102,19 +74,15 @@ npm run preview
 ```
 
 <details>
-<summary><strong>Inside the engine</strong> · Where to start editing</summary>
+<summary><strong>Explore the source</strong>　Rendering, movement and game rules</summary>
 
-| To change… | Start here |
+| System | Source |
 | --- | --- |
-| Camera, movement and interactions | [GameEngine.ts](src/game/GameEngine.ts) · [collision.ts](src/game/collision.ts) |
-| Kavya’s stride, the patrol and the scanner | [entities.ts](src/game/entities.ts) |
-| Street layout, wet asphalt and Kannada signs | [WorldBuilder.ts](src/game/WorldBuilder.ts) · [textures.ts](src/game/textures.ts) |
-| Lamp response, rain and sound | [StreetLamp.ts](src/game/StreetLamp.ts) · [RainSystem.ts](src/game/RainSystem.ts) · [AudioEngine.ts](src/game/AudioEngine.ts) |
-| Timers, trustee votes and escrow logs | [rules.ts](src/game/rules.ts) |
-| Bilingual objectives and warnings | [GameHUD.tsx](src/components/GameHUD.tsx) |
+| Movement and camera | [Game engine](src/game/GameEngine.ts) · [Collision](src/game/collision.ts) |
+| Streets and weather | [World](src/game/WorldBuilder.ts) · [Textures](src/game/textures.ts) · [Rain](src/game/RainSystem.ts) |
+| Patrol and surveillance | [Entities](src/game/entities.ts) · [Streetlights](src/game/StreetLamp.ts) |
+| Story and interface | [Rules](src/game/rules.ts) · [HUD](src/components/GameHUD.tsx) · [Sound](src/game/AudioEngine.ts) |
 
 </details>
 
----
-
-<p align="center"><sub>23:15:07　 /　 SECTOR 04　 /　 LAMP DRAW</sub><br><strong>40 W　 ·　 40 W　 ·　 40 W　 ·　 110 W</strong></p>
+<p align="center"><a href="#read-the-street">↑　Back to Sector 4</a></p>
