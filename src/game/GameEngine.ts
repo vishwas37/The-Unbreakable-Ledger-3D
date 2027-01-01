@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { CaseFile, Choice, decide, newCase, records, REDACTION_SECONDS } from './story';
 import { AudioEngine } from './AudioEngine';
 import { advancePlayer, segmentEntry } from './collision';
 import { KavyaRig, KioskNode412, PatrolSUV, ServerRack } from './entities';
@@ -133,6 +134,7 @@ export class GameEngine {
   private readonly ledger = new SakshiLedger();
 
   // Simulation state
+  private caseFile: CaseFile = newCase();
   private screen: AppScreen = 'title';
   private phase: GamePhase = GamePhase.INVESTIGATE_CORRIDOR;
   private auditVision = false;
@@ -296,6 +298,8 @@ export class GameEngine {
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     const code = e.code;
+    if (this.screen === 'decision' || this.screen === 'gameover') return;
+    if (this.screen !== 'playing' && (code === 'Tab' || e.target instanceof HTMLButtonElement)) return;
     if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
       e.preventDefault();
     }
@@ -512,6 +516,8 @@ export class GameEngine {
   }
 
   private resetSimulation(): void {
+    this.caseFile = newCase();
+    this.lastPrompt = '';
     this.phase = GamePhase.INVESTIGATE_CORRIDOR;
     this.auditVision = false;
     this.flashlightOn = true;
@@ -551,12 +557,50 @@ export class GameEngine {
     this.camera.lookAt(p.x + 8, p.y + 1.5, p.z - 5);
   }
 
+  private ask(): void {
+    this.keys.clear();
+    this.justPressed.clear();
+    this.isDragging = false;
+    this.mouseDX = this.mouseDY = 0;
+    this.lastPrompt = this.toastText = '';
+    this.toastTimer = 0;
+    this.setScreen('decision');
+    this.emitHud();
+  }
+
+  public choose(action: Choice): void {
+    if (this.screen !== 'decision') return;
+    const next = decide(this.caseFile, action);
+    if (next === this.caseFile) return;
+    this.caseFile = next;
+    if (next.stage !== 'closed') {
+      if (action === 'mask') this.lockdownTimer -= REDACTION_SECONDS;
+      const hint = next.stage === 'line'
+        ? this.lockdownTimer + 's left. Smash the scanner [Space].'
+        : 'Collect the NVMe sled [E].';
+      this.showToast(records[action] + ' · ' + hint);
+      this.setScreen('playing');
+      this.emitHud();
+      return;
+    }
+
+    if (next.verdict === 'publish') {
+      this.ledger.activateAllRuralTrustees();
+      this.world.ledgerWallTex.update(this.ledger.getVotesForBreach(), true);
+      this.world.ledgerWallLight.color.setHex(0xef4444);
+      this.world.ledgerWallLight.intensity = 65;
+      this.particles.burst(this.serverRack.pos.clone().add(new THREE.Vector3(0, 1.4, 0.7)), 32, 0xef4444, 5.5);
+      this.trauma = 0.8;
+    }
+    this.finishRun(this.ledger.isLockedCrimson(), null);
+  }
+
   private finishRun(victory: boolean, reason: DefeatReason): void {
     this.defeatReason = reason;
-    this.phase = victory ? GamePhase.VICTORY : GamePhase.DEFEAT;
+    this.phase = victory ? GamePhase.VICTORY : reason ? GamePhase.DEFEAT : GamePhase.SETTLED;
     if (victory) {
       this.audio.playVictoryChord();
-    } else {
+    } else if (reason) {
       this.audio.playDefeatSting();
     }
 
@@ -572,6 +616,7 @@ export class GameEngine {
       elapsedTime: this.elapsedTime,
       votes: this.ledger.getVotesForBreach(),
       totalNodes: this.ledger.totalNodes,
+      caseFile: this.caseFile,
       peakWattage: this.peakWattage,
       peakExposure: Math.round(this.peakExposure),
       purgePercentAtEnd: Math.round(this.purgeProgress),
@@ -640,6 +685,10 @@ export class GameEngine {
     const rawDt = (now - this.lastTs) / 1000;
     this.lastTs = now;
     const dt = Math.min(Math.max(rawDt, 0.001), 0.15);
+    if (this.screen === 'decision') {
+      this.scheduleNextFrame();
+      return;
+    }
     this.totalTime += dt;
 
     if (this.screen === 'title') {
@@ -812,7 +861,8 @@ export class GameEngine {
         this.phase = GamePhase.PANIC_LOCKDOWN;
         this.audio.playSakshiChime(900);
         this.trauma = 0.45;
-        this.showToast('Biometric lockdown armed — press [Space] to smash the scanner.');
+        this.ask();
+        return;
       }
     } else if (this.phase === GamePhase.PANIC_LOCKDOWN) {
       this.lockdownTimer = Math.max(0, this.lockdownTimer - dt);
@@ -853,22 +903,17 @@ export class GameEngine {
           this.audio.playCableYank();
           this.particles.burst(this.serverRack.cableAnchor, 22, 0xf97316, 4.8);
           this.phase = GamePhase.QUORUM_FINALE;
-          this.showToast('UPS feed severed — collect the NVMe sled [E] to broadcast Block 0xE71C.');
+          this.ask();
+          return;
         }
       }
     } else if (this.phase === GamePhase.QUORUM_FINALE) {
       if (distRack < 4.0 && !this.serverRack.nvmeCollected) {
-        prompt = '[E] Extract NVMe sled & broadcast Block 0xE71C';
+        prompt = '[E] Extract NVMe sled and decide its fate';
         if (this.consumeKey('KeyE')) {
           this.nvmeCollected = true;
           this.serverRack.collectNvme();
-          this.ledger.activateAllRuralTrustees();
-          this.world.ledgerWallTex.update(this.ledger.getVotesForBreach(), true);
-          this.world.ledgerWallLight.color.setHex(0xef4444);
-          this.world.ledgerWallLight.intensity = 65;
-          this.particles.burst(this.serverRack.pos.clone().add(new THREE.Vector3(0, 1.4, 0.7)), 32, 0xef4444, 5.5);
-          this.trauma = 0.8;
-          this.finishRun(true, null);
+          this.ask();
           return;
         }
       }
@@ -932,6 +977,7 @@ export class GameEngine {
       purgeProgress: this.purgeProgress,
       votes: this.ledger.getVotesForBreach(),
       totalNodes: this.ledger.totalNodes,
+      caseFile: this.caseFile,
       ledgerStatus: this.ledger.status,
       blockHash: this.ledger.blockHash,
       objective: getObjectiveText(this.phase),

@@ -1,3 +1,5 @@
+import type { CaseFile } from './story';
+
 export enum GamePhase {
   INVESTIGATE_CORRIDOR = 'INVESTIGATE_CORRIDOR',
   INSPECT_NODE_412 = 'INSPECT_NODE_412',
@@ -5,11 +7,12 @@ export enum GamePhase {
   TRACE_PLOT_9E = 'TRACE_PLOT_9E',
   RAID_SERVER_RACK = 'RAID_SERVER_RACK',
   QUORUM_FINALE = 'QUORUM_FINALE',
+  SETTLED = 'SETTLED',
   VICTORY = 'VICTORY',
   DEFEAT = 'DEFEAT',
 }
 
-export type AppScreen = 'title' | 'playing' | 'paused' | 'gameover';
+export type AppScreen = 'title' | 'playing' | 'paused' | 'decision' | 'gameover';
 
 export type DefeatReason = 'lockdown' | 'purge' | 'exposed' | null;
 
@@ -174,7 +177,13 @@ export function buildEscrowLog(
     });
   }
 
-  if (nvmeCollected || ledger.isLockedCrimson()) {
+  if (nvmeCollected && !ledger.isLockedCrimson()) {
+    entries.push({
+      timestamp: '23:18:44', node: 'PLOT-9E',
+      event: 'Drive extracted · no trustee broadcast', hash: ledger.blockHash, tone: 'amber',
+    });
+  }
+  if (ledger.isLockedCrimson()) {
     entries.push({
       timestamp: '23:18:45',
       node: 'SAKSHI-42',
@@ -227,7 +236,9 @@ export function getObjectiveText(phase: GamePhase): string {
     case GamePhase.RAID_SERVER_RACK:
       return 'Yank the orange UPS cable [E] before purge reaches 100%';
     case GamePhase.QUORUM_FINALE:
-      return 'Collect the NVMe sled [E] to broadcast Block 0xE71C';
+      return 'Collect the NVMe sled [E] and decide its fate';
+    case GamePhase.SETTLED:
+      return 'No quorum — bond sale proceeds';
     case GamePhase.VICTORY:
       return 'Quorum locked 22/42 — Block 0xE71C immutable';
     case GamePhase.DEFEAT:
@@ -250,6 +261,7 @@ export interface HudSnapshot {
   purgeProgress: number; // 0..100
   votes: number;
   totalNodes: number;
+  caseFile: CaseFile;
   ledgerStatus: LedgerStatus;
   blockHash: string;
   objective: string;
@@ -273,6 +285,7 @@ export interface RunSummary {
   elapsedTime: number;
   votes: number;
   totalNodes: number;
+  caseFile: CaseFile;
   peakWattage: number;
   peakExposure: number;
   purgePercentAtEnd: number;

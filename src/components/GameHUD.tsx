@@ -7,7 +7,7 @@ const guidance: Partial<Record<GamePhase, string>> = {
   [GamePhase.PANIC_LOCKDOWN]: 'ಸ್ಕ್ಯಾನರ್ ಒಡೆಯಿರಿ',
   [GamePhase.TRACE_PLOT_9E]: 'ವಿದ್ಯುತ್ ಮಾರ್ಗವನ್ನು ಅನುಸರಿಸಿ',
   [GamePhase.RAID_SERVER_RACK]: 'ಕಿತ್ತಳೆ ಬಣ್ಣದ ತಂತಿ ಎಳೆಯಿರಿ',
-  [GamePhase.QUORUM_FINALE]: 'ಸಾಕ್ಷ್ಯವನ್ನು ಪ್ರಸಾರ ಮಾಡಿ',
+  [GamePhase.QUORUM_FINALE]: 'ಸಾಕ್ಷ್ಯದ ಭವಿಷ್ಯವನ್ನು ನಿರ್ಧರಿಸಿ',
 };
 
 interface GameHUDProps {

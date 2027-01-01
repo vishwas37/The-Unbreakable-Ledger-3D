@@ -1,3 +1,5 @@
+import { EndingPanel } from './CaseScenes';
+import { trail } from '../game/story';
 import React from 'react';
 import {
   buildEscrowLog,
@@ -31,7 +33,7 @@ export const TerminalOverlay: React.FC<TerminalOverlayProps> = ({ hud, ledger, o
       aria-label="Sakshi Escrow Ledger Terminal"
     >
       <div
-        className="w-full max-w-2xl border border-slate-500/40 text-slate-100"
+        className="w-full max-h-full overflow-y-auto max-w-2xl border border-slate-500/40 text-slate-100"
         style={{ backgroundColor: 'rgba(10, 16, 26, 0.96)' }}
       >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-600/35">
@@ -42,6 +44,7 @@ export const TerminalOverlay: React.FC<TerminalOverlayProps> = ({ hud, ledger, o
             <p className="text-xs font-mono-tech text-slate-400">
               Block {hud.blockHash} · Consensus {hud.votes}/{hud.totalNodes} · {hud.ledgerStatus.replace('_', ' ')}
             </p>
+            <p className="text-xs text-emerald-300">{trail(hud.caseFile).join(' · ')}</p>
           </div>
           <button
             type="button"
@@ -180,6 +183,11 @@ export const EndModal: React.FC<EndModalProps> = ({ summary, onReplay, onTitle }
   const secs = Math.floor(summary.elapsedTime % 60);
   const timeStr = `${mins}:${secs.toString().padStart(2, '0')}`;
 
+  if (summary.caseFile.stage === 'closed') {
+    return <EndingPanel file={summary.caseFile} votes={summary.votes} onReplay={onReplay}
+                        onTitle={onTitle} receipt={summary.blockHash + ' · ' + timeStr} />;
+  }
+
   const defeatLabel =
     summary.defeatReason === 'lockdown'
       ? 'Lockdown timer expired before scanner smash.'
@@ -192,28 +200,22 @@ export const EndModal: React.FC<EndModalProps> = ({ summary, onReplay, onTitle }
       className="fixed inset-0 z-30 flex items-center justify-center p-4"
       style={{ backgroundColor: 'rgba(4, 8, 14, 0.84)' }}
       role="dialog"
-      aria-label={summary.victory ? 'Crimson Lock Complete' : 'Containment Failed'}
+      aria-label="Containment Failed"
     >
       <div
-        className={`w-full max-w-md border p-7 ${
-          summary.victory ? 'border-red-500/65' : 'border-slate-500/45'
-        }`}
+        className="w-full max-w-md border p-7 border-slate-500/45"
         style={{ backgroundColor: 'rgba(10, 14, 22, 0.96)' }}
       >
         <div
-          className={`text-[11px] font-mono-tech tracking-[0.16em] uppercase mb-1.5 ${
-            summary.victory ? 'text-red-400' : 'text-amber-300'
-          }`}
+          className="text-[11px] font-mono-tech tracking-[0.16em] uppercase mb-1.5 text-amber-300"
         >
-          {summary.victory ? 'Block 0xE71C Immutable' : 'Run Terminated'}
+          Run Terminated
         </div>
         <h2 className="font-display font-bold text-3xl text-slate-50 mb-2">
-          {summary.victory ? 'Crimson Lock Achieved' : 'Signal Intercepted'}
+          Signal Intercepted
         </h2>
         <p className="text-sm text-slate-300 mb-6">
-          {summary.victory
-            ? 'All four rural trustee keys signed before dawn. The sovereign bond halt is permanent across Sakshi.'
-            : defeatLabel}
+          {defeatLabel}
         </p>
 
         <div className="grid grid-cols-3 gap-3 mb-7 pt-4 border-t border-slate-700/60">
@@ -226,9 +228,7 @@ export const EndModal: React.FC<EndModalProps> = ({ summary, onReplay, onTitle }
           <div>
             <div className="text-[10px] font-mono-tech text-slate-400 uppercase">Quorum</div>
             <div
-              className={`text-xl font-display font-bold tabular-nums mt-0.5 ${
-                summary.victory ? 'text-red-400' : 'text-slate-100'
-              }`}
+              className="text-xl font-display font-bold tabular-nums mt-0.5 text-slate-100"
             >
               {summary.votes}/{summary.totalNodes}
             </div>
@@ -248,7 +248,7 @@ export const EndModal: React.FC<EndModalProps> = ({ summary, onReplay, onTitle }
             onClick={onReplay}
             className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-semibold text-sm tracking-wider uppercase cursor-pointer"
           >
-            {summary.victory ? 'Play Again' : 'Try Again'}
+            Try Again
           </button>
           <button
             type="button"

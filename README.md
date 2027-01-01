@@ -16,6 +16,16 @@ In **The Unbreakable Ledger**, you play Kavya, a policy auditor who can read the
 
 <p align="center"><sub>Harohalli–Bidadi corridor · In-game capture</sub></p>
 
+## Three decisions, five endings
+
+[Enter the 3D corridor](https://vishwas37.github.io/The-Unbreakable-Ledger-3D/) · [Play untimed Story mode](https://vishwas37.github.io/The-Unbreakable-Ledger-3D/?story=1)
+
+The register proves that 312 workers lived on the land. It also tells the Directorate where to find them. What do you leave on the drive?
+
+Take your time. The patrol, lockdown and purge pause during each decision. Click a choice and confirm, or press **1** or **2** and then **Enter**. Your last phone call determines which offer you hear at the terminal. The epilogue remembers all three decisions. Replay starts a clean run.
+
+Story mode skips navigation and timers and works on a touch screen without WebGL. It follows the same eight paths through the story. Getting caught, running out of time and losing the evidence to the purge remain separate failure states in the corridor.
+
 ## Read the street
 
 ![Streetlights rise from 40 to 110 watts, the patrol carries an RF jammer, and the ledger needs 22 of 42 votes](docs/material/signals.svg)
@@ -28,7 +38,7 @@ In **The Unbreakable Ledger**, you play Kavya, a policy auditor who can read the
 
 ## Play locally
 
-You’ll need Node.js 22.12 or newer, a keyboard and mouse, and a browser with WebGL 2. The game runs locally without an API key.
+You’ll need Node.js 22.12 or newer, plus a keyboard, mouse and WebGL 2 browser for the 3D corridor. The game runs locally without an API key.
 
 ```bash
 git clone https://github.com/vishwas37/The-Unbreakable-Ledger-3D.git
@@ -55,10 +65,10 @@ Open [the title screen](http://localhost:3000) and press <kbd>Enter</kbd>, or [j
 <details>
 <summary><strong>Stuck at Node 412?</strong>　Mission walkthrough · spoilers</summary>
 
-1. **Node 412** — Inspect the thumbprint with **E**. Stay beside the kiosk and press **Space** before the 90-second lockdown ends.
+1. **Node 412** — Inspect the thumbprint with **E**. Choose what to keep. Redaction leaves 75 seconds to smash the scanner with **Space**. Keeping the register leaves 90.
 2. **Service Spine 7** — Follow the 110 W line north. Use the blue fencing to break the patrol’s line of sight.
-3. **Plot 9-E** — The purge starts at 44%. You have about 49 seconds to reach the rack and pull the orange UPS cable with **E**.
-4. **Sakshi** — Press **E** again to retrieve the NVMe sled. The trustee keys from Tumakuru, Mandya, Kolar and Chikkaballapur bring the vote to 22. Look up at Vidhana Soudha.
+3. **Plot 9-E** — The purge starts at 44%. You have about 49 seconds to reach the rack and pull the orange UPS cable with **E**. Pick one person to call.
+4. **Sakshi** — Press **E** again to retrieve the NVMe sled. Only publishing brings in the four rural trustee votes and halts the bond at 22/42. A deal leaves the count at 18/42.
 
 </details>
 
@@ -81,7 +91,7 @@ npm run preview
 | Movement and camera | [Game engine](src/game/GameEngine.ts) · [Collision](src/game/collision.ts) |
 | Streets and weather | [World](src/game/WorldBuilder.ts) · [Textures](src/game/textures.ts) · [Rain](src/game/RainSystem.ts) |
 | Patrol and surveillance | [Entities](src/game/entities.ts) · [Streetlights](src/game/StreetLamp.ts) |
-| Story and interface | [Rules](src/game/rules.ts) · [HUD](src/components/GameHUD.tsx) · [Sound](src/game/AudioEngine.ts) |
+| Story and interface | [Choices and endings](src/game/story.ts) · [Rules](src/game/rules.ts) · [HUD](src/components/GameHUD.tsx) · [Sound](src/game/AudioEngine.ts) |
 
 </details>
 
